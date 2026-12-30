@@ -20,11 +20,14 @@ from svg import U, Svg, num  # noqa: E402
 OUT = ROOT / "assets"
 HEADER_ALT = ("Pixel art of a desk shelf: plant, books, lamp, a monitor, a waving robot, headphones, a gamepad and pencils. "
               "The monitor reads: whoami, het limbachiya, ai engineer, gujarat, india")
-# label, file, highlighted, width in art pixels on desktops, phones and small
-# phones. Everywhere, a row of keys (with the spaces between them) fills the
-# full width: one row of five on desktops, two and three on phones.
-LINKS = [("hetwho.me", "key-portfolio", True, 110, 94, 86), ("LinkedIn", "key-linkedin", False, 95, 82, 74), ("X", "key-x", False, 44, 34, 30),
-         ("Medium", "key-medium", False, 78, 70, 63), ("Resume", "key-resume", False, 78, 70, 63)]
+# The link keys: label, file, look, and the width on desktops in art pixels.
+# There they stand in one row as wide as the board, all with the same space
+# around their label. On phones every key has the same width, so that they
+# line up in two or three columns (the README says how many fit).
+LOOK = {"main": (sp.ORANGE, sp.INK), "plain": (sp.SLATE, sp.LIGHT), "coffee": (sp.GOLDEN, sp.INK)}
+LINKS = [("hetwho.me", "key-portfolio", "main", 84), ("LinkedIn", "key-linkedin", "plain", 77), ("X", "key-x", "plain", 29),
+         ("Medium", "key-medium", "plain", 64), ("Resume", "key-resume", "plain", 64), ("Coffee", "key-coffee", "coffee", 84)]
+EQUAL = {"-mobile": 88, "-small": 80}
 
 
 def visible(cls: str, period: float, spans: list[tuple[float, float]], rest: int = 0) -> str:
@@ -91,9 +94,9 @@ def main() -> None:
     for theme in ("dark", "light"):
         header(L, theme, (desk.SCR_X, desk.SCR_Y)).save(OUT / f"header-{theme}.svg")
         header(P, theme, desk.PHONE_TEXT, fluid=True).save(OUT / f"header-mobile-{theme}.svg")
-    for label, name, main_, *widths in LINKS:
-        for w, suffix in zip(widths, ("", "-mobile", "-small")):
-            still(sp.key(label, *((sp.ORANGE, sp.INK) if main_ else (sp.SLATE, sp.LIGHT)), width=w), label).save(OUT / f"{name}{suffix}.svg")
+    for label, name, look, wide in LINKS:
+        for suffix, w in {"": wide, **EQUAL}.items():
+            still(sp.key(label, *LOOK[look], width=w, icon=sp.cup() if look == "coffee" else None), label).save(OUT / f"{name}{suffix}.svg")
     total = sum(p.stat().st_size for p in OUT.glob("*.svg"))
     print(f"{len(list(OUT.glob('*.svg')))} files, {total / 1024:.0f} KB", file=sys.stderr)
 

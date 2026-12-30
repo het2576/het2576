@@ -21,7 +21,7 @@ sys.path[:0] = [str(ROOT / "art"), str(ROOT / "scripts")]
 
 import sprites as sp  # noqa: E402
 import street  # noqa: E402
-from desk import GREEN, ORANGE, PAPER, RED, SLATE  # noqa: E402
+from desk import GREEN, INK, ORANGE, PAPER, RED, SLATE  # noqa: E402
 from engine import PALETTE, blank, for_light, mix, paste  # noqa: E402
 from stage import COLOURS  # noqa: E402
 from svg import PX, U, Svg, measure, num, strokes  # noqa: E402
@@ -563,7 +563,7 @@ def tall(p: dict, d: dict, theme: str) -> Board:
     return b
 
 
-# The two tiles below the board are links, so each is an image of its own ------
+# The tiles below the board are links, so each is an image of its own ----------
 
 def contact(p: dict, theme: str, w: float, tile_w: float, phone=False) -> Board:
     c, h = p["contact"], 196 if phone else 164
@@ -611,6 +611,37 @@ def portfolio(p: dict, theme: str, w: float, tile_w: float, phone=False) -> Boar
     return b
 
 
+@lru_cache(maxsize=None)
+def mug_art(phone: bool):
+    # on phones the picture is on the right, so the handle points to the words
+    return sp.mug_layers(100, 50, -1, (31, 27), (-46, 200)) if phone else sp.mug_layers(120, 60, 1, (50, 12), (-200, 66))
+
+
+def coffee(p: dict, theme: str, w: float, phone=False) -> Board:
+    """A mug, a few words and a button, across the full width. The empty
+    space at the top belongs to the gap between this tile and the one above."""
+    c, h = p["coffee"], 196 if phone else 176
+    b = Board(w, FOOT + h, f'{c["title"]} {c["note"]} {c["button"]}', theme, phone)
+    b.tile(0, FOOT, w, h)
+    L = mug_art(phone)
+    x, y = w - U - L["still"].shape[1] * U if phone else U, FOOT + h - U - sp.MUG_H * U
+    b.pixels(L["still"], x, y, tone=False)
+    b.cycle([(f, x, y) for f in L["steam"]], "s", .17)
+    size, small = (25, 15 * K) if phone else (21, 15)
+    title, note = wrap(c["title"], 236, size, "medium"), wrap(c["note"], 236, small)
+    block = 1.28 * size * len(title) + 1.4 * small * len(note)
+    x, y = (b.pad, FOOT + 50) if phone else (300, FOOT + (h - block) / 2 + size * .95)
+    for line in title:
+        b.text(line, x, y, size, b.c["ink"], "medium")
+        y += 1.28 * size
+    for line in note:
+        b.text(line, x, y, small, b.c["muted"])
+        y += 1.4 * small
+    a = sp.key(c["button"], sp.GOLDEN, INK, 7 * len(c["button"]) + (12 if phone else 21))
+    b.pixels(a, b.pad if phone else w - 30 - a.shape[1] * U, FOOT + (h - 30 - a.shape[0] * U if phone else (h - a.shape[0] * U) / 2), tone=False)
+    return b
+
+
 def views(n: int, theme: str) -> Board:
     """How often the profile was visited, on a small sign of its own."""
     number, label = f"{n:,}", "profile view" if n == 1 else "profile views"
@@ -634,4 +665,6 @@ def draw(data: dict, out: Path) -> None:
         contact(p, theme, PHONE, PHONE, phone=True).save(out / f"contact-mobile-{theme}.svg")
         portfolio(p, theme, 278, 272).save(out / f"portfolio-{theme}.svg")
         portfolio(p, theme, PHONE, PHONE, phone=True).save(out / f"portfolio-mobile-{theme}.svg")
+        coffee(p, theme, WIDE).save(out / f"coffee-{theme}.svg")
+        coffee(p, theme, PHONE, phone=True).save(out / f"coffee-mobile-{theme}.svg")
         views(p.get("stats", {}).get("views_before", 0) + data.get("views", 0), theme).save(out / f"views-{theme}.svg")
