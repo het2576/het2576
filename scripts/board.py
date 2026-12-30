@@ -29,6 +29,7 @@ from svg import PX, U, Svg, measure, num, strokes  # noqa: E402
 # Phones get a drawing 480 wide that fills the screen, so on a typical phone
 # it shows at three quarters of its size. K makes up for that in small text.
 WIDE, PHONE, K = 828, 480, 1.32
+FOOT = 6                   # empty space below a picture; with GitHub's own 6 it makes the gap between two tiles
 THEME = {
     "dark": {"ink": "#f0f6fc", "muted": "#9198a1", "tile": "#151b23", "line": "#30363d"},
     "light": {"ink": "#1f2328", "muted": "#59636e", "tile": "#f6f8fa", "line": "#d1d9e0"},
@@ -542,7 +543,7 @@ def wide(p: dict, d: dict, theme: str) -> Board:
     h = languages(b, d, skip, 0, y, main)
     counts(b, d, main + gap, y, side, h)
     y += h + gap
-    b.h = y + graph(b, d, 0, y, w)
+    b.h = y + graph(b, d, 0, y, w) + FOOT
     return b
 
 
@@ -560,7 +561,7 @@ def tall(p: dict, d: dict, theme: str) -> Board:
     y += languages(b, d, skip, 0, y, w) + gap
     counts(b, d, 0, y, w, 118)
     y += 118 + gap
-    b.h = y + graph(b, d, 0, y, w)
+    b.h = y + graph(b, d, 0, y, w) + FOOT
     return b
 
 
@@ -568,7 +569,7 @@ def tall(p: dict, d: dict, theme: str) -> Board:
 
 def contact(p: dict, theme: str, w: float, tile_w: float, phone=False) -> Board:
     c, h = p["contact"], 196 if phone else 164
-    b = Board(w, h, f'{c["title"]} {c["note"]} {c["email"]}', theme, phone)
+    b = Board(w, h + (FOOT if phone else 0), f'{c["title"]} {c["note"]} {c["email"]}', theme, phone)
     b.tile(0, 0, tile_w, h)
     b.pixels(box_art(124, h // U - 2), tile_w - U - 124 * U, U)
     x = b.pad if phone else 30
