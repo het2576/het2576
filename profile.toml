@@ -68,6 +68,11 @@ email = "hetlimbachiya257@gmail.com"
 title = "hetwho.me"
 note = ["Projects, writing", "and resume"]
 
+[coffee]
+title = "Like what I build?"
+note = "It all runs on coffee."
+button = "Buy me a coffee"
+
 [stats]
 # left out of the language bar: notebook output and markup drown the real code
 skip_languages = ["Jupyter Notebook", "HTML", "CSS", "SCSS"]
