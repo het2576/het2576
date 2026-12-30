@@ -1,19 +1,12 @@
-# Everything written on the profile tiles lives here.
-# Edit this file on github.com and commit: the "profile" workflow
-# rebuilds the tiles in assets/ automatically.
-
-[person]
-name = "Het Limbachiya"
-handle = "het2576"
-role = "AI engineer in Gujarat, India"
-headline = ["I turn random ideas into", "AI products people use."]
-intro = ["Agents, RAG systems and MCP tools, built end to end.", "Building is how I learn."]
+# The words on your profile. Edit this file on github.com and commit:
+# the "profile" workflow redraws the images about a minute later.
 
 [hero]
-# The graphic on the right is a causal attention map over these tokens:
-# each row is a token, each cell shows how much it attends to an earlier one.
+lead = ["I turn random ideas into", "AI products people use."]
+text = ["Agents, RAG systems and MCP tools, built end to end.", "Building is how I learn."]
+# The graphic next to it is an attention map over these words: each row is a
+# word, each square shows how much it looks at an earlier one (0 to 1).
 tokens = ["I", "turn", "random", "ideas", "into", "AI", "products"]
-# Optional hand-tuned weights (row by row, lower triangle). Delete to auto-generate.
 attention = [
   [1.0],
   [0.45, 0.6],
@@ -24,78 +17,59 @@ attention = [
   [0.04, 0.1, 0.16, 0.48, 0.08, 0.85, 0.5],
 ]
 
+# icon: cap, badge, plug, gamepad, mail, bot, cube, window, server, database, toolbox, calendar, merge or star
 [[now]]
+icon = "cap"
 label = "Studying"
 value = "Final year, B.Tech in Computer Engineering"
 
 [[now]]
+icon = "badge"
 label = "Previously"
 value = "AI Intern at Kyara Infotech"
 
 [[now]]
+icon = "plug"
 label = "Building"
 value = "AI agents, RAG systems and MCP tools"
 
 [[now]]
+icon = "gamepad"
 label = "Off-screen"
 value = "Reading, writing, music, games and sport"
 
-[portfolio]
-label = "Portfolio"
-title = "hetwho.me"
-note = "Projects, writing and resume"
-url = "https://hetwho.me"
-
-[[links]]
-name = "LinkedIn"
-handle = "hetlimbachiya25"
-url = "https://linkedin.com/in/hetlimbachiya25"
-
-[[links]]
-name = "X"
-handle = "@hettt_25"
-url = "https://x.com/hettt_25"
-
-[[links]]
-name = "Medium"
-handle = "@hett25"
-url = "https://medium.com/@hett25"
-
-[[links]]
-name = "Resume"
-handle = "View PDF"
-url = "https://drive.google.com/file/d/1SRXs4w_SCHOayRpWGqhyYIf1JujirXe5/view?usp=sharing"
+# The stack, drawn as a street: one building per group, one sign per tool.
+[[stack]]
+name = "Languages"
+items = ["Python", "JavaScript", "TypeScript", "C++"]
 
 [[stack]]
-group = "AI"
-items = ["LangChain", "LangGraph", "Hugging Face", "Ollama", "MCP", "RAG"]
-
-[[stack]]
-group = "Languages"
-items = ["Python", "TypeScript", "JavaScript", "C++"]
-
-[[stack]]
-group = "Frontend"
+name = "Frontend"
 items = ["React", "Next.js", "Tailwind CSS", "Framer Motion"]
 
 [[stack]]
-group = "Backend"
-items = ["FastAPI", "Node.js", "Express"]
+name = "Backend & Database"
+items = ["Node.js", "FastAPI", "PostgreSQL", "ChromaDB", "Pinecone", "Supabase"]
 
 [[stack]]
-group = "Data"
-items = ["PostgreSQL", "pgvector", "Supabase", "MongoDB", "ChromaDB"]
+name = "Workflow & AI"
+items = ["Cursor", "Claude", "Gemini", "ChatGPT", "LangChain", "LangGraph", "CrewAI", "Langfuse", "RAG", "MCP", "Git", "Docker", "Vercel"]
 
 [[stack]]
-group = "Tools"
-items = ["Docker", "Git", "Vercel", "Figma", "Cursor"]
+name = "Design"
+items = ["Figma"]
 
-[footer]
+[contact]
 title = "Have an idea worth building?"
 note = "Tell me about it."
 email = "hetlimbachiya257@gmail.com"
 
+[portfolio]
+title = "hetwho.me"
+note = ["Projects, writing", "and resume"]
+
 [stats]
-# Languages left out of the "Top languages" tile (markup and notebooks
-# tend to swamp the real code).
-exclude_languages = ["Jupyter Notebook", "HTML", "CSS", "SCSS"]
+# left out of the language bar: notebook output and markup drown the real code
+skip_languages = ["Jupyter Notebook", "HTML", "CSS", "SCSS"]
+# profile views counted by the old badge; the new counter goes on from here
+views_before = 92
