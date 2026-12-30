@@ -252,6 +252,24 @@ def gamepad():
 # Link keys: keycaps with the label printed on them
 # ---------------------------------------------------------------------------
 KEY_H = 26
+CUP = ["....s...s......",
+       "...s...s.......",
+       "....s...s......",
+       "...............",
+       ".kkkkkkkkkk....",
+       "kwwwwwwwwwwkkk.",
+       "kwwrrwrrwwek..k",
+       "kwwrrrrrwwek..k",
+       "kwwwrrrwwwek..k",
+       "kwwwwrwwweekkk.",
+       "kwwwwwwwweek...",
+       ".kwwwwweeek....",
+       "..kkkkkkkk....."]
+
+
+def cup():
+    """A small cup with a heart, to put on a key."""
+    return bitmap(CUP, {"k": INK, "w": "#fffdf7", "e": "#e4d6bf", "r": "#d05646", "s": "#fffdf7"})
 
 
 def _rr(w, h, x0, y0, x1, y1, r):
@@ -263,9 +281,10 @@ def _rr(w, h, x0, y0, x1, y1, r):
     return m & (np.hypot(dx, dy) <= r)
 
 
-def key(label, rp=SLATE, ink=LIGHT, width=None):
+def key(label, rp=SLATE, ink=LIGHT, width=None, icon=None):
     from lettering import ADV, text_mask
-    tw = ADV * len(label)
+    front = 0 if icon is None else icon.shape[1] + 5
+    tw = front + ADV * len(label)
     w = width or max(30, tw + 18)
     h = KEY_H
     ys, xs = np.mgrid[0:h, 0:w]
@@ -289,8 +308,10 @@ def key(label, rp=SLATE, ink=LIGHT, width=None):
     out[top & ~below] = rp[mid - 1]
     m = text_mask(label)
     x0, y0 = (w - tw) // 2, 14 - 10
+    if icon is not None:
+        paste(out, icon, x0, 3)
     for yy, xx in zip(*np.nonzero(m)):
-        out[y0 + yy, x0 + xx] = ink
+        out[y0 + yy, x0 + front + xx] = ink
     return out
 
 
@@ -534,6 +555,124 @@ def letterbox_art(w, h, scale, target):
     sc = letterbox()
     sc.objs.append(envelope_obj())
     return render(sc, w, h, scale, target=target, ss=4, band=.5).idx
+
+
+# ---------------------------------------------------------------------------
+# A mug of coffee in front of the rising sun, for the coffee tile
+# ---------------------------------------------------------------------------
+MUG_H, MUG_ZOOM, STEAM_FRAMES = 86, .9, 8
+HEART = ["..rrr...rrr..",
+         ".rhhrr.rrrrr.",
+         "rhhrrrrrrrrrd",
+         "rhrrrrrrrrrrd",
+         "rrrrrrrrrrrdd",
+         ".rrrrrrrrrdd.",
+         "..rrrrrrrdd..",
+         "...rrrrrdd...",
+         "....rrrdd....",
+         ".....rdd.....",
+         "......d......"]
+
+
+def mug(side, cookie, counter):
+    """side: where the handle is, 1 for right and -1 for left. cookie: its
+    place on the counter (x, z). counter: where the wood starts and ends."""
+    sc = Scene(light=(-0.52, 0.66, 0.62), elev=17)
+
+    def body(p):
+        out = frustum(p, (0, 3.5, 0), (0, 45, 0), 18.5, 23, 3.0)
+        hollow = frustum(p, (0, 9, 0), (0, 60, 0), 15.8, 22.4, 2)
+        return np.maximum(out, -hollow) * .95
+    sc.add("mug", body, PAPER, amb=.20, dif=.78, spec=.18, shin=18, edge_hi=1, ao=.28)
+
+    def handle(p):
+        x, y, z = p[..., 0] * side, p[..., 1], p[..., 2]
+        ring = np.abs(box2(x, y, 25, 25.5, 11.5, 11.5, 9))
+        return np.maximum(np.hypot(ring, z * .72) - 3.3, 19.5 - x) * .9
+    sc.add("handle", handle, PAPER, amb=.18, dif=.78, spec=.15, edge_hi=1, ao=.25)
+
+    def coffee_tex(p, n, v):
+        r = np.hypot(p[..., 0], p[..., 2])
+        shine = (r > 9.5) & (r < 13) & (p[..., 0] * .8 - p[..., 2] * .6 < -5.5)
+        return np.where(r > 18.6, .84, np.where(r > 17, .62, np.where(shine, .55, .30))), np.full(len(r), -1)
+    sc.add("coffee", lambda p: cyl(p, (0, 39.5, 0), 21, 1.0, .2), ramp("#1f0d07", "#3a1a0e", "#6b3517", "#a8642f", "#dba567"),
+           tex=coffee_tex, ao=0, recv=0)
+
+    def saucer(p):
+        dish = frustum(p, (0, 3.6, 0), (0, 9.4, 0), 17, 40, .4)
+        return np.maximum(frustum(p, (0, .6, 0), (0, 5.2, 0), 17, 37, .9), -dish) * .7
+    sc.add("saucer", saucer, ORANGE, amb=.22, dif=.74, spec=.15, edge_hi=1, ao=.25)
+
+    cx, cz = cookie
+    chips = [(-4.5, 5.5, 1.7), (3.8, 6.6, 1.5), (.2, 1.2, 1.9), (-6.2, -2.4, 1.5), (5.6, -1.4, 1.7), (-1.5, -6.2, 1.6), (4.0, -6.6, 1.3)]
+
+    def lean(p):
+        q = rot(rot(p, "x", -16, (cx, 0, cz)), "y", -14 if cx > 0 else 14, (cx, 0, cz))
+        return q - V(cx, 11.5, cz)
+
+    def cookie_sdf(p):
+        q = lean(p)
+        return cyl(q, (0, 0, 0), 11.2, 2.3, 1.7, "z") + .35 * np.sin(np.arctan2(q[..., 1], q[..., 0]) * 7 + 1)
+
+    def cookie_tex(p, n, v):
+        q = lean(p)
+        x, y, f = q[..., 0], q[..., 1], q[..., 2] > .4
+        flat = np.full(len(x), -1)
+        for u, w, r in chips:
+            flat = np.where(f & (np.hypot(x - u, y - w) < r), _c("#3a1a0e"), flat)
+            flat = np.where(f & (np.hypot(x - u + .5, y - w - .6) < .6), _c("#6b3517"), flat)
+        return v, flat
+    sc.add("cookie", cookie_sdf, ramp("#6b3a1c", "#9a5a2b", "#c98a45", "#e8b271", "#f7d49c"), tex=cookie_tex, amb=.26, dif=.72,
+           edge_hi=1, ao=.2)
+
+    def wood_tex(p, n, v):
+        x, y, z = p[..., 0], p[..., 1], p[..., 2]
+        top = n[..., 1] > .7
+        w = np.where(top, z, y * 1.6) + 1.2 * np.sin(x / 37) + .7 * np.sin(x / 11)
+        k = np.floor(w / 4.6)
+        ln = (np.abs(w - k * 4.6 - 2.3) < .62) & (value_noise(x / 24 + k * 9, k * 2.3, 6) > .55)
+        base = np.where(top, np.where(v > .5, .70, .42), .50)
+        return np.where(ln, base - .2, base), np.full(len(x), -1)
+    a, b = counter
+    sc.add("counter", lambda p: rbox(p, ((a + b) / 2, -4.5, 0), ((b - a) / 2, 4.5, 40), 1.6), WOOD, tex=wood_tex, ao=0, edge_hi=1)
+    return sc
+
+
+def sun(w, h, cx, cy, r):
+    """A flat evening sun, a little darker towards the lower right."""
+    ys, xs = np.mgrid[0:h, 0:w]
+    x, y = (xs + .5 - cx) / r, (ys + .5 - cy) / r
+    v = .80 - .50 * np.clip(x * .45 + y * .75 + .35, 0, 1.4)
+    out, m = blank(h, w), np.hypot(x, y) < 1
+    out[m] = np.array(ramp("#a8441a", "#d8652a", "#ee8638", "#ffa950"))[quantise(v, 4, bayer(h, w), .7)][m]
+    return out
+
+
+def steam(w, h, cx, base, tall, frame, frames=STEAM_FRAMES):
+    """Three ribbons winding upwards. The first frame follows on the last."""
+    ys, xs = np.mgrid[0:h, 0:w]
+    up, x, ph = base - ys - .5, xs + .5 - cx, frame / frames
+    dens = np.zeros((h, w))
+    for x0, off, top, thick in ((-10.5, .10, .80, 1.0), (0, .55, 1.0, 1.25), (10.5, .95, .72, .95)):
+        t = up / (tall * top)                                      # 0 at the coffee, 1 where the ribbon ends
+        k = np.clip(t, 0, 1)
+        mid = x0 + (.8 + 2.6 * k) * np.sin(2 * np.pi * (up / 27 - ph + off)) + 1.2 * k
+        half = thick * (1.2 + 1.9 * np.sin(np.pi * k ** .75))
+        d = np.clip((1 - np.abs(x - mid) / (half + .8)) * 1.9, 0, 1) * np.clip(t * 6, 0, 1) * np.clip((1 - k) * 1.9, 0, 1)
+        dens = np.maximum(dens, np.where((t > 0) & (t < 1), d, 0))
+    out, th = blank(h, w), bayer(h, w)
+    out[dens > .16 + .52 * th] = _c("#ffe1ab")
+    out[dens > .46 + .50 * th] = _c("#fffdf7")
+    return out
+
+
+def mug_layers(w, cx, side, cookie, counter):
+    """Everything on the coffee tile, MUG_H rows tall, with the mug at cx."""
+    h, k = MUG_H, MUG_ZOOM
+    still = sun(w, h, cx, 41, 37)
+    paste(still, render(mug(side, cookie, counter), w, h, k, target=((w / 2 - cx) / k, 28.5, 0), ss=4, band=.5).idx)
+    paste(still, bitmap(HEART, {"r": "#d05646", "d": "#97322a", "h": "#f0967c"}), cx - 8, 43)
+    return {"still": still, "steam": [steam(w, h, cx, 31, 32, i) for i in range(STEAM_FRAMES)]}
 
 
 # ---------------------------------------------------------------------------
