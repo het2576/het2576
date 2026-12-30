@@ -487,19 +487,3 @@ def mix(stops: list[str], t: float) -> str:
 def rgb(i: int) -> tuple[int, int, int]:
     h = PALETTE[i]
     return tuple(int(h[k:k + 2], 16) for k in (1, 3, 5))
-
-
-def to_png(a: np.ndarray, path, zoom: int = 1, bg: str | None = None):
-    from PIL import Image
-    H, W = a.shape
-    img = np.zeros((H, W, 4), np.uint8)
-    if bg:
-        img[..., :3] = [int(bg[k:k + 2], 16) for k in (1, 3, 5)]
-        img[..., 3] = 255
-    for i in np.unique(a):
-        if i >= 0:
-            img[a == i] = (*rgb(int(i)), 255)
-    im = Image.fromarray(img, "RGBA")
-    if zoom > 1:
-        im = im.resize((W * zoom, H * zoom), Image.NEAREST)
-    im.save(path)

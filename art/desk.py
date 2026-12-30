@@ -357,13 +357,3 @@ def flat(L):
         paste(out, t)
     paste(out, L["arms"][1])
     return out
-
-
-if __name__ == "__main__":
-    import sys, time
-    t0 = time.time()
-    L = layers(int(sys.argv[1]) if len(sys.argv) > 1 else 3)
-    a = flat(L)
-    to_png(a, "/home/claude/wip/desk_dark.png", 4, "#0d1117")
-    to_png(for_light(a), "/home/claude/wip/desk_light.png", 4, "#ffffff")
-    print(round(time.time() - t0, 1), "s")

@@ -623,22 +623,3 @@ def glow(w, h, cx, cy, r, strength=.34):
 
 ALL = {"cap": cap, "badge": badge, "bot": bothead, "cube": cube, "window": window, "server": server, "database": database,
        "toolbox": toolbox, "gamepad": gamepad, "plug": plug, "calendar": calendar, "merge": merge, "star": star, "mail": mail}
-
-
-def contact_sheet(arts, bg, path, zoom=6, cols=6, cw=36, ch=38):
-    from PIL import Image
-    out = Image.new("RGB", (cols * cw * zoom, -(-len(arts) // cols) * ch * zoom), bg)
-    for i, a in enumerate(arts):
-        to_png(a if bg != "#ffffff" else for_light(a), "/tmp/_a.png", zoom, bg)
-        im = Image.open("/tmp/_a.png").convert("RGB")
-        out.paste(im, ((i % cols) * cw * zoom + (cw * zoom - im.width) // 2, (i // cols) * ch * zoom + (ch * zoom - im.height) // 2))
-    out.save(path)
-
-
-if __name__ == "__main__":
-    big = [f() for f in ALL.values()]
-    small = [at(.72, f) for f in ALL.values()]
-    contact_sheet(big + small, "#0d1117", "/home/claude/wip/sprites_dark.png", 5, 13 // 2 + 1, 44, 34)
-    contact_sheet(small, "#ffffff", "/home/claude/wip/sprites_light.png", 5, 7, 44, 30)
-    keys = [key("hetwho.me", ORANGE, INK), key("LinkedIn"), key("X"), key("Medium"), key("Resume")]
-    contact_sheet(keys, "#0d1117", "/home/claude/wip/keys_dark.png", 5, 5, 86, 34)
