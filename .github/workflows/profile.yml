@@ -32,6 +32,13 @@ jobs:
       - name: Install drawing tools
         run: pip install numpy pillow fonttools brotli uharfbuzz
 
+      # The classic contribution snake: only its route is used, the board draws the snake itself
+      - uses: Platane/snk/svg-only@v3
+        continue-on-error: true
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: snake.svg
+
       - name: Draw the board with today's numbers
         run: python scripts/stats.py --user "${{ github.repository_owner }}" --out dist
         env:
