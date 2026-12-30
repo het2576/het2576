@@ -36,8 +36,8 @@ THEME = {
 }
 # the contribution graph: from no contributions to the most
 SHADES = {
-    "dark": ["#21282f", "#5c2d0e", "#a24a14", "#e8752d", "#ffb070"],
-    "light": ["#e6eaee", "#ffd8b5", "#fb9a52", "#e16f24", "#a94400"],
+    "dark": ["#21282f", "#b3511f", "#ee8638", "#ffba74", "#ffecd6"],
+    "light": ["#e6eaee", "#ffc797", "#f58f45", "#d2581b", "#8a360f"],
 }
 # the attention map: from a glance to a stare
 EMBERS = {
@@ -417,7 +417,7 @@ def hunt(cells: dict, cols: int):
     return route
 
 
-G = {"b": "#418265", "c": "#74b086", "d": "#c0dfa6", "w": "#fffdf7", "k": "#0f1522", "r": "#d05646"}
+G = {"b": "#418265", "c": "#74b086", "d": "#c0dfa6", "w": "#fffdf7", "k": "#0f1522", "r": "#d05646"}       # the snake: outline, skin, spots, eyes, tongue
 SNAKE = {
     "h": ["..bbbbb....", ".bcccwwb...", "bccccwkcb..", "bcdcccccb..", "bcddccccbrr", "bcdcccccb..", "bccccwkcb..", ".bcccwwb...",
           "..bbbbb...."],
@@ -429,13 +429,13 @@ SNAKE = {
 
 
 def graph(b: Board, d: dict, x, y, w) -> float:
-    """A year of days. Phones get it in two strips, one half year each."""
-    pad, today, levels = b.pad, d["today"], d["levels"]
-    tag = 12 * (1.3 if b.phone else 1)
-    side = 34 + (6 if b.phone else 0)                           # weekday names
-    weeks, strips = 53, 2 if b.phone else 1
-    per = -(-weeks // strips)
-    gx = x + pad + side + round((w - 2 * pad - side - (per * PITCH - 1) * U) / 2 / U) * U
+    """A year of days, always in one piece. Phones get the same drawing, only
+    smaller, so that the whole year fits next to each other."""
+    pad, today, levels, weeks = b.pad, d["today"], d["levels"], 53
+    long = weeks * PITCH - 1                                    # art pixels from the first to the last week
+    side, tag = (31, 12.5) if b.phone else (34, 12)             # room for the weekday names, size of all small names
+    zoom = (w - 2 * pad - side) / long if b.phone else U        # size of one art pixel
+    gx = x + pad + side + (0 if b.phone else round((w - 2 * pad - side - long * U) / 2 / U) * U)
     first = today - dt.timedelta(days=(today.weekday() + 1) % 7 + 7 * (weeks - 1))      # a Sunday
     cells = {}
     for i in range(weeks * 7):
@@ -443,64 +443,44 @@ def graph(b: Board, d: dict, x, y, w) -> float:
         if day <= today:
             cells[(i // 7, i % 7)] = levels.get(day.isoformat(), 0)
     head = 62
-    fall = (7 * PITCH - 1) * U + (50 if b.phone else 42)        # from one strip to the next
-    gy = y + head + (50 if b.phone else 42)
-    h = head + fall * strips + (54 if b.phone else 26)
+    gy = y + head + 42
+    h = round((head + 42 + (7 * PITCH - 1) * zoom + (60 if b.phone else 26)) / U) * U
     b.tile(x, y, w, h)
     nw = b.text(f'{d["year"]:,}', x + pad - 2, y + head, PX, b.c["ink"], "pixel")
     b.text("contributions", x + pad + nw + 10, y + head - 19 * (1.12 if b.phone else 1), 15 * b.k, b.c["ink"], "medium")
     b.text(f'{d.get("span", "in the last year")}, {d["all"]:,} all time', x + pad + nw + 10, y + head, 13 * b.k, b.c["muted"])
-    for s in range(strips):
-        last, oy = -99, gy + s * fall
-        for k in range(s * per, min((s + 1) * per, weeks)):
-            day, col = first + dt.timedelta(days=7 * k), k - s * per
-            if day.day <= 7 and col * PITCH - last > 22 and col < per - 2:
-                b.text(day.strftime("%b"), gx + col * PITCH * U, oy - 10, tag, b.c["muted"])
-                last = col * PITCH
-        for r, name in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
-            b.text(name, gx - 10, oy + r * PITCH * U + 6 + tag * .36, tag, b.c["muted"], anchor="end")
+    last = -99
+    for k in range(weeks - 2):
+        day = first + dt.timedelta(days=7 * k)
+        if day.day <= 7 and k * PITCH - last > 22:
+            b.text(day.strftime("%b"), gx + k * PITCH * zoom, gy - 10, tag, b.c["muted"])
+            last = k * PITCH
+    for r, name in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
+        b.text(name, gx - (7 if b.phone else 10), gy + (r * PITCH + CELL / 2) * zoom + tag * .36, tag, b.c["muted"], anchor="end")
 
-    at = lambda c: ((c[0] - per * min(max(c[0] // per, 0), strips - 1)) * PITCH, c[1] * PITCH + min(max(c[0] // per, 0), strips - 1) * fall // U)
     for lv in range(5):
         b.defs[f"l{lv}"] = f'<g id="l{lv}">' + "".join(
             f'<path stroke="{c}" d="{strokes(m)}"/>' for c, m in square(SHADES[b.theme][lv], b.theme, lv == 0)) + "</g>"
-    use = lambda lv, c, inner="": f'<use href="#l{lv}" x="{at(c)[0]}" y="{at(c)[1]}"' + (f">{inner}</use>" if inner else "/>")
-    ly = y + (h - 26 if b.phone else head)                      # the key to the shades
-    lx = b.w - (b.w - x - w) - pad - measure("More", tag)
-    b.text("More", lx, ly, tag, b.c["muted"])
+    use = lambda lv, c, inner="": f'<use href="#l{lv}" x="{c[0] * PITCH}" y="{c[1] * PITCH}"' + (f">{inner}</use>" if inner else "/>")
+    small = 12 * (1.3 if b.phone else 1)
+    ly = y + (h - 24 if b.phone else head)                      # the key to the shades
+    lx = b.w - (b.w - x - w) - pad - measure("More", small)
+    b.text("More", lx, ly, small, b.c["muted"])
     lx = round((lx - 8 - 5 * PITCH * U) / U) * U
-    b.add(f'<g transform="translate({num(lx)} {num(round((ly - 5 - tag * .4) / U) * U)}) scale({U})">'
+    b.add(f'<g transform="translate({num(lx)} {num(round((ly - 5 - small * .4) / U) * U)}) scale({U})">'
           + "".join(f'<use href="#l{lv}" x="{lv * PITCH}"/>' for lv in range(5)) + "</g>")
-    b.text("Less", lx - 7, ly, tag, b.c["muted"], anchor="end")
+    b.text("Less", lx - 7, ly, small, b.c["muted"], anchor="end")
 
-    # the snake's way: from strip to strip it leaves on one side and comes back on the other
     route = follow(d.get("route"), cells) or hunt(cells, weeks)
     eaten = {}
     for k, c in enumerate(route):
         eaten.setdefault(c, k)
-    half, away = CELL / 2, 4 * PITCH
-    path, when, gone, prev = "", [], 0.0, None
-    for c in route:
-        px, py = at(c)[0] + half, at(c)[1] + half
-        if prev is None:
-            path = f"M{num(px)} {num(py)}"
-        else:
-            (qx, qy), same = prev[1], min(max(prev[0][0] // per, 0), strips - 1) == min(max(c[0] // per, 0), strips - 1)
-            if same:
-                path += f"L{num(px)} {num(py)}"
-                gone += abs(px - qx) + abs(py - qy)
-            else:
-                sx = 1 if c[0] > prev[0][0] else -1
-                path += f"L{num(qx + sx * away)} {num(qy)}M{num(px - sx * away)} {num(py)}L{num(px)} {num(py)}"
-                gone += 2 * away
-        when.append(gone)
-        prev = (c, (px, py))
-    path = squeeze(path)
-    step = .1 / PITCH                                           # seconds per art pixel, ten squares a second
-    run = gone * step
+    path = squeeze("M" + "L".join(f"{num(c * PITCH + CELL / 2)} {num(r * PITCH + CELL / 2)}" for c, r in route))
+    step = .1                                                   # seconds per square
+    run = (len(route) - 1) * step
     dur = run + 1.6
     still = "".join(use(lv, c) for c, lv in cells.items() if lv)
-    moving = "".join(use(lv, c, f'<animate attributeName="opacity" values="1;0" keyTimes="0;{when[eaten[c]] * step / dur:.4f}" '
+    moving = "".join(use(lv, c, f'<animate attributeName="opacity" values="1;0" keyTimes="0;{eaten[c] * step / dur:.4f}" '
                                 f'calcMode="discrete" dur="{num(dur)}s" repeatCount="indefinite"/>' if c in eaten else "") for c, lv in cells.items() if lv)
     b.defs["way"] = f'<path id="way" d="{path}"/>'
     for k, rows in SNAKE.items():
@@ -515,10 +495,9 @@ def graph(b: Board, d: dict, x, y, w) -> float:
         seg += (f'<use href="#sn-{k}"><animateMotion dur="{num(dur)}s" begin="{num(i * .06 - dur) if i else 0}s" repeatCount="indefinite" '
                 f'calcMode="linear" keyPoints="0;1;1" keyTimes="0;{frac:.4f};1"{"" if i else " rotate=" + chr(34) + "auto" + chr(34)}>'
                 f'<mpath href="#way"/></animateMotion></use>')
-    cx0, cx1 = (gx - 4, gx + (per * PITCH) * U + 4) if b.phone else (x + U, x + w - U)
-    b.defs["gc"] = (f'<clipPath id="gc"><rect x="{num((cx0 - gx) / U)}" y="-9" width="{num((cx1 - cx0) / U)}" '
-                    f'height="{num((fall * strips) / U)}"/></clipPath>')
-    b.add(f'<g transform="translate({num(gx)} {num(gy)}) scale({U})" clip-path="url(#gc)">{"".join(use(0, c) for c in cells)}'
+    b.defs["gc"] = (f'<clipPath id="gc"><rect x="{num((x + U - gx) / zoom)}" y="-9" width="{num((w - 2 * U) / zoom)}" '
+                    f'height="{7 * PITCH + 18}"/></clipPath>')
+    b.add(f'<g transform="translate({num(gx)} {num(gy)}) scale({zoom:.4f})" clip-path="url(#gc)">{"".join(use(0, c) for c in cells)}'
           f'<g class="st">{still}</g><g class="mo">{moving}{seg}</g></g>')
     b.style.append(".st{display:none}@media(prefers-reduced-motion:reduce){.st{display:inline}.mo{display:none}}")
     return h
