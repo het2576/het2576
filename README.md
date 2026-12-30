@@ -1,11 +1,13 @@
 <div align="center">
 
+<p>
 <picture>
   <source media="(max-width: 1099px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/het2576/het2576/HEAD/assets/header-mobile-dark.svg">
   <source media="(max-width: 1099px) and (prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/het2576/het2576/HEAD/assets/header-mobile-light.svg">
   <source media="(min-width: 1100px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/het2576/het2576/HEAD/assets/header-dark.svg">
   <img src="https://raw.githubusercontent.com/het2576/het2576/HEAD/assets/header-light.svg" alt="Pixel art desk with a plant, books, a lamp, headphones, a gamepad and a waving robot. The monitor reads: whoami, het limbachiya, ai engineer, gujarat, india">
 </picture>
+</p>
 
 <a href="https://hetwho.me"><picture><source media="(max-width: 379px)" srcset="https://raw.githubusercontent.com/het2576/het2576/HEAD/assets/key-portfolio-small.svg"><source media="(max-width: 1099px)" srcset="https://raw.githubusercontent.com/het2576/het2576/HEAD/assets/key-portfolio-mobile.svg"><img src="https://raw.githubusercontent.com/het2576/het2576/HEAD/assets/key-portfolio.svg" alt="hetwho.me"></picture></a>
 <a href="https://linkedin.com/in/hetlimbachiya25"><picture><source media="(max-width: 379px)" srcset="https://raw.githubusercontent.com/het2576/het2576/HEAD/assets/key-linkedin-small.svg"><source media="(max-width: 1099px)" srcset="https://raw.githubusercontent.com/het2576/het2576/HEAD/assets/key-linkedin-mobile.svg"><img src="https://raw.githubusercontent.com/het2576/het2576/HEAD/assets/key-linkedin.svg" alt="LinkedIn"></picture></a>
@@ -22,6 +24,6 @@
 
 <a href="mailto:hetlimbachiya257@gmail.com"><picture><source media="(max-width: 1099px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/het2576/het2576/output/contact-mobile-dark.svg"><source media="(max-width: 1099px) and (prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/het2576/het2576/output/contact-mobile-light.svg"><source media="(min-width: 1100px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/het2576/het2576/output/contact-dark.svg"><img src="https://raw.githubusercontent.com/het2576/het2576/output/contact-light.svg" alt="Have an idea worth building? Tell me about it. hetlimbachiya257@gmail.com"></picture></a><a href="https://hetwho.me"><picture><source media="(max-width: 1099px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/het2576/het2576/output/portfolio-mobile-dark.svg"><source media="(max-width: 1099px) and (prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/het2576/het2576/output/portfolio-mobile-light.svg"><source media="(min-width: 1100px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/het2576/het2576/output/portfolio-dark.svg"><img src="https://raw.githubusercontent.com/het2576/het2576/output/portfolio-light.svg" alt="hetwho.me: projects, writing and resume"></picture></a>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/het2576/het2576/output/views-dark.svg"><img src="https://raw.githubusercontent.com/het2576/het2576/output/views-light.svg" alt="Profile views"></picture><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fabacus.jasoncameron.dev%2Fhit%2Fhet2576%2Fprofile&query=%24.value&label=views&cacheSeconds=1800" width="1" height="1" alt="">
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/het2576/het2576/output/views-dark.svg"><img src="https://raw.githubusercontent.com/het2576/het2576/output/views-light.svg" alt="Profile views"></picture><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fabacus.jasoncameron.dev%2Fhit%2Fhet2576%2Fprofile&query=%24.value&label=views&cacheSeconds=1800" width="0" height="0" alt="">
 
 </div>
