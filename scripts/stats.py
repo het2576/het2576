@@ -12,6 +12,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import sys
 import urllib.request
 from pathlib import Path
@@ -66,6 +67,27 @@ query($login: String!, $after: String) {
 }"""
 
 
+LEVELS = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"]
+
+
+def snake_route(svg: Path) -> list[tuple[int, int]]:
+    """The way of the snake's head, square by square, as (week, weekday), read
+    from the picture that github.com/Platane/snk draws. Empty if there is none."""
+    if not svg.is_file():
+        return []
+    block = re.search(r"@keyframes s0\{(.*?\})\}", svg.read_text())
+    stops = [(float(p), round(float(x) / 16), round(float(y) / 16))
+             for ps, x, y in re.findall(r"([\d.%,]+)\{transform:translate\((-?[\d.]+)(?:px)?,(-?[\d.]+)(?:px)?\)\}", block.group(1) if block else "")
+             for p in ps.replace("%", "").split(",")]
+    route = []
+    for _, x, y in sorted(stops, key=lambda s: s[0]):          # only the corners are given
+        while route and route[-1] != (x, y):
+            a, b = route[-1]
+            route.append((a + (x > a) - (x < a), b) if x != a else (a, b + (y > b) - (y < b)))
+        route = route or [(x, y)]
+    return route
+
+
 def fetch(user: str, token: str) -> dict:
     repos, after, base = [], None, None
     while True:
@@ -80,7 +102,7 @@ def fetch(user: str, token: str) -> dict:
     now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     years = sorted(base["contributionsCollection"]["contributionYears"])
     part = ("contributionCalendar { totalContributions weeks { contributionDays "
-            "{ date contributionCount } } }")
+            "{ date contributionCount contributionLevel } } }")
     fields = [f'y{y}: contributionsCollection(from: "{y}-01-01T00:00:00Z", to: "{min(f"{y}-12-31T23:59:59Z", now)}") {{ {part} }}'
               for y in years]
     # the default range is the last 12 months, like the number on the profile page
@@ -97,11 +119,12 @@ def fetch(user: str, token: str) -> dict:
             langs[e["node"]["name"]] = langs.get(e["node"]["name"], 0) + e["size"]
     today = dt.datetime.now(dt.timezone.utc).date()
     cur, best = streaks(days, today)
-    start = (today - dt.timedelta(days=(today.weekday() + 1) % 7 + 52 * 7)).isoformat()       # first day of the graph
+    # the shade of every day in the graph, exactly as GitHub grades it on the profile page
+    levels = {d["date"]: LEVELS.index(d["contributionLevel"]) for w in cal["last"]["contributionCalendar"]["weeks"] for d in w["contributionDays"]}
     return {"today": today, "streak": cur, "longest": best, "year": cal["last"]["contributionCalendar"]["totalContributions"],
             "all": sum(cal[f"y{y}"]["contributionCalendar"]["totalContributions"] for y in years),
             "prs": base["pullRequests"]["totalCount"], "stars": sum(r["stargazerCount"] for r in repos),
-            "languages": langs, "counts": {d: n for d, n in days.items() if d >= start}}
+            "languages": langs, "levels": levels}
 
 
 def streaks(days: dict[str, int], today: dt.date) -> tuple[int, int]:
@@ -128,6 +151,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--user", default=os.environ.get("GITHUB_REPOSITORY_OWNER", "het2576"))
     ap.add_argument("--out", default="dist")
+    ap.add_argument("--snake", default="snake.svg", help="picture by Platane/snk, for the way of the snake")
     args = ap.parse_args()
     token = os.environ.get("GITHUB_TOKEN")
     if not token:
@@ -135,6 +159,7 @@ def main() -> int:
         return 1
     data = fetch(args.user, token)
     data["views"] = views(args.user)
+    data["route"] = snake_route(Path(args.snake))
     board.draw(data, Path(args.out))
     (Path(args.out) / "views.txt").write_text(str(data["views"]))
     print(f'streak {data["streak"]} (longest {data["longest"]}), {data["year"]} contributions in the last year', file=sys.stderr)

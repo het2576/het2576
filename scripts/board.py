@@ -34,10 +34,15 @@ THEME = {
     "dark": {"ink": "#f0f6fc", "muted": "#9198a1", "tile": "#151b23", "line": "#30363d"},
     "light": {"ink": "#1f2328", "muted": "#59636e", "tile": "#f6f8fa", "line": "#d1d9e0"},
 }
-# from no contributions to the busiest days: embers by night, ink by day
+# the contribution graph: from no contributions to the most
 SHADES = {
-    "dark": ["#222a35", "#6b2a14", "#c04d1a", "#ff9238", "#ffeaa9"],
-    "light": ["#e4e8ed", "#ffd392", "#f5983b", "#cb511a", "#6f2310"],
+    "dark": ["#21282f", "#5c2d0e", "#a24a14", "#e8752d", "#ffb070"],
+    "light": ["#e6eaee", "#ffd8b5", "#fb9a52", "#e16f24", "#a94400"],
+}
+# the attention map: from a glance to a stare
+EMBERS = {
+    "dark": ["#6b2a14", "#c04d1a", "#ff9238", "#ffeaa9"],
+    "light": ["#ffd392", "#f5983b", "#cb511a", "#6f2310"],
 }
 
 
@@ -72,15 +77,6 @@ def pic(name: str, scale: float):
 @lru_cache(maxsize=None)
 def fire():
     return sp.fire_logs(True), [sp.flame(i, big=True) for i in range(sp.FLAME_FRAMES)]
-
-
-def shades(counts: dict[str, int]) -> dict[str, int]:
-    """Shade 1 to 4 for every active day, by comparing his days with each
-    other: a quarter of them in each shade. (GitHub compares every day with
-    the single busiest one, which leaves nearly all of them in the lowest.)"""
-    active = sorted(v for v in counts.values() if v > 0)
-    cut = [active[min(int(len(active) * q), len(active) - 1)] for q in (.25, .5, .75)] if active else []
-    return {day: 0 if v <= 0 else 1 + sum(v > c for c in cut) for day, v in counts.items()}
 
 
 class Board(Svg):
@@ -165,7 +161,7 @@ def attention(b: Board, cfg: dict, right, bottom, cell, pitch, tag) -> None:
     n = len(tokens)
     side = (n * pitch - (pitch - cell)) * U
     gx, gy = round((right - side) / U) * U, round((bottom - side) / U) * U
-    ramp = SHADES[b.theme][1:]
+    ramp = EMBERS[b.theme]
     for i, tok in enumerate(tokens):
         mid = i * pitch * U + cell * U / 2
         b.text(tok, gx - 10, gy + mid + tag * .36, tag, b.c["muted"], anchor="end")
@@ -218,7 +214,7 @@ def streak(b: Board, d: dict, x, y, w, h) -> None:
         g = sp.glow(gw, gh, (fx - x) / U + aw / 2 - 2, (fy - y) / U + 56, 52, .30 if b.theme == "dark" else .22)
         b.pixels(g, x + 4, y + 4, tone=False)
     tx, ty = x + b.pad, y + (h / 2 - 2 if b.phone else 60)
-    levels = shades(d["counts"])
+    levels = d["levels"]
     for i in range(14):
         lv = levels.get((d["today"] - dt.timedelta(days=13 - i)).isoformat(), 0)
         b.cells(SHADES[b.theme][lv], lv == 0, CELL, tx + i * 8 * U, ty + (24 if b.phone else 16))
@@ -360,45 +356,65 @@ def square(col: str, theme: str, empty: bool, size: int = CELL):
     return [(col, full), (shade(col, .20 if dark else .35), hi), (shade(col, -.20 if dark else -.12), lo)]
 
 
-def hunt(cells: dict, cols: int, length: int = 6):
-    """A route that eats every coloured square: always go to the nearest one,
-    around the snake's own body. Returns the route and when each square is
-    reached."""
-    food = {c for c, lv in cells.items() if lv > 0}
-    pos = (-1, 3)
-    route = [(-1 - k, 3) for k in range(length + 3, 0, -1)] + [pos]
-    eaten = {}
+LONG = 8                   # squares the snake needs to disappear at the side
 
-    def nearest(start, body):
-        seen, q = {start: None}, deque([start])
-        going = (start[0] - route[-2][0], start[1] - route[-2][1])
+
+def follow(route, cells: dict):
+    """The way of the classic contribution snake (see stats.py): the palest
+    squares first, then the brighter ones, level by level."""
+    if not route:
+        return None
+    (x0, y0), (x1, y1) = route[0], route[-1]
+    seen = {tuple(c) for c in route}
+    food = {c for c, lv in cells.items() if lv > 0}
+    if len(food & seen) < .9 * len(food):                      # drawn for some other graph
+        return None
+    return [(x0 - k, y0) for k in range(LONG, 0, -1)] + [tuple(c) for c in route] + [(x1 - k, y1) for k in range(1, LONG + 1)]
+
+
+def hunt(cells: dict, cols: int):
+    """A way of our own, should the classic one be missing: always on to the
+    nearest square of the palest level that is left."""
+    left, pos = {c: lv for c, lv in cells.items() if lv > 0}, (0, -1)
+    route = [(-k, -1) for k in range(LONG, -1, -1)]
+
+    def nearest(level):
+        seen, q = {pos: None}, deque([pos])
         while q:
             c = q.popleft()
-            if c in food:
+            if left.get(c) == level:
                 out = []
-                while c != start:
+                while c != pos:
                     out.append(c)
                     c = seen[c]
                 return out[::-1]
-            for dx, dy in sorted(((1, 0), (0, 1), (0, -1), (-1, 0)), key=lambda s: s != going):
+            for dx, dy in ((1, 0), (0, 1), (0, -1), (-1, 0)):
                 nx = (c[0] + dx, c[1] + dy)
-                if nx not in seen and nx not in body and 0 <= nx[0] < cols and 0 <= nx[1] < 7:
+                if nx not in seen and 0 <= nx[0] < cols and 0 <= nx[1] < 7 and left.get(nx, 0) <= level:
                     seen[nx] = c
                     q.append(nx)
         return None
 
-    while food:
-        for c in nearest(pos, set(route[-length:-1])) or nearest(pos, set()):
+    level = 1
+    while left:
+        if level not in left.values():
+            level += 1
+            continue
+        way = nearest(level)
+        if way is None:                                        # walled in by brighter squares
+            way = [min((c for c, lv in left.items() if lv == level), key=lambda c: abs(c[0] - pos[0]) + abs(c[1] - pos[1]))]
+            x, y = pos
+            tx, ty = way[0]
+            way = [(x + (1 if tx > x else -1) * k, y) for k in range(1, abs(tx - x) + 1)] + [(tx, y + (1 if ty > y else -1) * k) for k in range(1, abs(ty - y) + 1)]
+        for c in way:
             route.append(c)
-            if c in food:
-                food.discard(c)
-                eaten[c] = len(route) - 1
+            left.pop(c, None)
         pos = route[-1]
-    step, cx = (1 if pos[0] > cols / 2 else -1), pos[0]       # leave through the nearest side
-    while -length - 5 < cx < cols + length + 5:
-        cx += step
-        route.append((cx, pos[1]))
-    return route, eaten
+    step = 1 if pos[0] > cols / 2 else -1                      # leave through the nearest side
+    while -LONG < pos[0] < cols + LONG:
+        pos = (pos[0] + step, pos[1])
+        route.append(pos)
+    return route
 
 
 G = {"b": "#418265", "c": "#74b086", "d": "#c0dfa6", "w": "#fffdf7", "k": "#0f1522", "r": "#d05646"}
@@ -414,7 +430,7 @@ SNAKE = {
 
 def graph(b: Board, d: dict, x, y, w) -> float:
     """A year of days. Phones get it in two strips, one half year each."""
-    pad, today, levels = b.pad, d["today"], shades(d["counts"])
+    pad, today, levels = b.pad, d["today"], d["levels"]
     tag = 12 * (1.3 if b.phone else 1)
     side = 34 + (6 if b.phone else 0)                           # weekday names
     weeks, strips = 53, 2 if b.phone else 1
@@ -458,7 +474,10 @@ def graph(b: Board, d: dict, x, y, w) -> float:
     b.text("Less", lx - 7, ly, tag, b.c["muted"], anchor="end")
 
     # the snake's way: from strip to strip it leaves on one side and comes back on the other
-    route, eaten = hunt(cells, weeks)
+    route = follow(d.get("route"), cells) or hunt(cells, weeks)
+    eaten = {}
+    for k, c in enumerate(route):
+        eaten.setdefault(c, k)
     half, away = CELL / 2, 4 * PITCH
     path, when, gone, prev = "", [], 0.0, None
     for c in route:
@@ -477,12 +496,12 @@ def graph(b: Board, d: dict, x, y, w) -> float:
         when.append(gone)
         prev = (c, (px, py))
     path = squeeze(path)
-    step = .115 / PITCH                                         # seconds per art pixel
+    step = .1 / PITCH                                           # seconds per art pixel, ten squares a second
     run = gone * step
     dur = run + 1.6
     still = "".join(use(lv, c) for c, lv in cells.items() if lv)
     moving = "".join(use(lv, c, f'<animate attributeName="opacity" values="1;0" keyTimes="0;{when[eaten[c]] * step / dur:.4f}" '
-                                f'calcMode="discrete" dur="{num(dur)}s" repeatCount="indefinite"/>') for c, lv in cells.items() if lv)
+                                f'calcMode="discrete" dur="{num(dur)}s" repeatCount="indefinite"/>' if c in eaten else "") for c, lv in cells.items() if lv)
     b.defs["way"] = f'<path id="way" d="{path}"/>'
     for k, rows in SNAKE.items():
         rh, rw = len(rows), len(rows[0])
@@ -490,14 +509,14 @@ def graph(b: Board, d: dict, x, y, w) -> float:
                          for key, col in G.items() if any(key in r for r in rows))
         b.defs[f"sn-{k}"] = f'<g id="sn-{k}"><g transform="translate({num(-(4.5 if k == "h" else rw / 2))} {num(-rh / 2)})">{layers}</g></g>'
     frac, seg = run / dur, ""
-    body = "777777666553"
+    body = "7776653"                                            # four squares long, like the classic
     for i in range(len(body), -1, -1):
         k = body[i - 1] if i else "h"
-        seg += (f'<use href="#sn-{k}"><animateMotion dur="{num(dur)}s" begin="{num(i * .069 - dur) if i else 0}s" repeatCount="indefinite" '
+        seg += (f'<use href="#sn-{k}"><animateMotion dur="{num(dur)}s" begin="{num(i * .06 - dur) if i else 0}s" repeatCount="indefinite" '
                 f'calcMode="linear" keyPoints="0;1;1" keyTimes="0;{frac:.4f};1"{"" if i else " rotate=" + chr(34) + "auto" + chr(34)}>'
                 f'<mpath href="#way"/></animateMotion></use>')
     cx0, cx1 = (gx - 4, gx + (per * PITCH) * U + 4) if b.phone else (x + U, x + w - U)
-    b.defs["gc"] = (f'<clipPath id="gc"><rect x="{num((cx0 - gx) / U)}" y="-6" width="{num((cx1 - cx0) / U)}" '
+    b.defs["gc"] = (f'<clipPath id="gc"><rect x="{num((cx0 - gx) / U)}" y="-9" width="{num((cx1 - cx0) / U)}" '
                     f'height="{num((fall * strips) / U)}"/></clipPath>')
     b.add(f'<g transform="translate({num(gx)} {num(gy)}) scale({U})" clip-path="url(#gc)">{"".join(use(0, c) for c in cells)}'
           f'<g class="st">{still}</g><g class="mo">{moving}{seg}</g></g>')
